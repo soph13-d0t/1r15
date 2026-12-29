@@ -98,6 +98,8 @@ If any of those variables is missing, `assembleRelease` falls back to an unsigne
 
 1r15 Gallery is a fork of [Iris Gallery](https://github.com/MohamadOday/iris-gallery) by Mohamad Oday, used and modified under the Apache License 2.0. The application ID, branding, on-device storage paths, and backup formats were renamed for this fork, so it installs alongside the original app and does not read the original app's backups.
 
+This fork currently tracks upstream release v0.10.0 (`0397256`).
+
 Screenshots are not bundled with this fork. For a visual preview of the shared UI, see the [upstream README](https://github.com/MohamadOday/iris-gallery#readme).
 
 ## License
