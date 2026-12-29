@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Iris Gallery"
+rootProject.name = "1r15 Gallery"
 include(":app")

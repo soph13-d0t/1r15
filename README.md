@@ -1,80 +1,42 @@
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/icon.png" width="112" height="112" alt="Iris Gallery" style="border-radius: 24px;" />
+  <img src="fastlane/metadata/android/en-US/images/icon.png" width="112" height="112" alt="1r15 Gallery" style="border-radius: 24px;" />
 </p>
 
-<h1 align="center">Iris Gallery</h1>
+<h1 align="center">1r15 Gallery</h1>
 
 <p align="center">
   A fast, private, 100% offline gallery app for Android built with Jetpack Compose and Material 3.
 </p>
 
 <p align="center">
-  <a href="https://github.com/MohamadOday/iris-gallery/releases/latest"><img src="https://img.shields.io/github/v/release/MohamadOday/iris-gallery?label=GitHub%20Release&color=blue" alt="Latest Release" /></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/MohamadOday/iris-gallery"><img src="https://img.shields.io/badge/Obtainium-Add%20App-4080FF?logo=android&logoColor=white" alt="Add to Obtainium" /></a>
-  <a href="https://f-droid.org/packages/com.iris.gallery/"><img src="https://img.shields.io/badge/F--Droid-Available-3DDC84?logo=f-droid&logoColor=white" alt="F-Droid" /></a>
-  <a href="https://apt.izzysoft.de/fdroid/index/apk/com.iris.gallery"><img src="https://img.shields.io/badge/IzzyOnDroid-Repository-009688?logo=f-droid&logoColor=white" alt="IzzyOnDroid" /></a>
- <a href="https://github.com/MohamadOday/iris-gallery/stargazers"><img src="https://img.shields.io/github/stars/MohamadOday/iris-gallery?style=flat&color=gold" alt="Stars" /></a>
- <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-green.svg" alt="Android 8.0+" />
+  <a href="https://github.com/soph13-d0t/1r15/releases/latest"><img src="https://img.shields.io/github/v/release/soph13-d0t/1r15?label=GitHub%20Release&color=blue" alt="Latest Release" /></a>
+  <a href="https://github.com/soph13-d0t/1r15/stargazers"><img src="https://img.shields.io/github/stars/soph13-d0t/1r15?style=flat&color=gold" alt="Stars" /></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-green.svg" alt="Android 8.0+" />
   <img src="https://img.shields.io/badge/Network-None%20(100%25%20Offline)-brightgreen.svg" alt="100% Offline" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-orange.svg" alt="License" /></a>
 </p>
 
 ---
 
-> [!CAUTION]
-> **Dev Notice**
-> 
-> We do not welcome contributions, collaboration, or support from individuals, companies, or organizations that justify, stand , defend or participate with/in Israeli war crimes, illegal settlement expansion, interventions , actions , or apartheid . 
-> 
-> Stand for justice, or do not stand with this project.
-
----
-
-<p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_photos_timeline.png" width="18%" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_albums_grid.png" width="18%" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_photo_viewer.png" width="18%" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_photo_editor.png" width="18%" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8_app_lock.png" width="18%" />
-</p>
-
-Iris Gallery is designed to be a private, responsive, and customizable local media viewer. It has zero network permissions, opens instantly, and stays out of your way.
+1r15 Gallery is designed to be a private, responsive, and customizable local media viewer. It has zero network permissions, opens instantly, and stays out of your way.
 
 ## Download & Installation
 
-### 1. Obtainium (Recommended for Auto-Updates)
-Track and install updates directly from GitHub Releases:
-- **One-Click Add**: Click the badge below to add Iris Gallery directly into Obtainium:
-  <p align="left">
-    <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/MohamadOday/iris-gallery"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="52" /></a>
-  </p>
-- **Manual Setup**: Open **Obtainium** → **Add App** → Paste `https://github.com/MohamadOday/iris-gallery` → Click **Add**.
+### 1. GitHub Releases
+Download the APK directly from the [Releases](https://github.com/soph13-d0t/1r15/releases/latest) page.
 
-### 2. GitHub Releases
-Download the signed APK directly from the [Releases](https://github.com/MohamadOday/iris-gallery/releases/latest) page.
+No release has been published yet. Until the first one is, build from source (see [Building](#building)).
 
-### 3. F-Droid & IzzyOnDroid
-- **F-Droid**: Available on [F-Droid](https://f-droid.org/packages/com.iris.gallery/).
-- **IzzyOnDroid**: Available via the [IzzyOnDroid F-Droid repository](https://apt.izzysoft.de/fdroid/index/apk/com.iris.gallery).
+Release builds are signed with a key that is **not** stored in this repository (see [Release signing](#release-signing)). Each published release lists the signing certificate fingerprint and the APK's SHA-256, so you can verify what you installed.
 
 ### Verifying APK Authenticity
 
-APKs published via **GitHub Releases**, **Obtainium**, and **IzzyOnDroid** are signed with the developer release certificate below (official F-Droid builds are signed by F-Droid):
+Copy the package name and the fingerprint published with the release into [AppVerifier](https://github.com/soupslurpr/AppVerifier):
 
 ```text
-Signing certificate SHA-256:
-90:EF:CB:06:86:7F:89:A5:D7:1B:5A:5D:5A:E6:8F:1A:1D:F1:C9:52:D9:03:65:34:80:FF:96:C1:7F:45:AF:D2
+com.r15.gallery
+<signing certificate SHA-256 from the release page>
 ```
-
-#### Verify with AppVerifier
-Copy and paste this block directly into [AppVerifier](https://github.com/soupslurpr/AppVerifier) to verify an installed or downloaded APK:
-
-```text
-com.iris.gallery
-90:EF:CB:06:86:7F:89:A5:D7:1B:5A:5D:5A:E6:8F:1A:1D:F1:C9:52:D9:03:65:34:80:FF:96:C1:7F:45:AF:D2
-```
-
----
 
 ## Highlights
 
@@ -102,8 +64,8 @@ com.iris.gallery
 ### Build from source
 
 ```bash
-git clone https://github.com/MohamadOday/iris-gallery.git
-cd iris-gallery
+git clone https://github.com/soph13-d0t/1r15.git
+cd 1r15
 
 # Build debug APK
 ./gradlew assembleDebug
@@ -114,9 +76,29 @@ cd iris-gallery
 
 The APK will be generated under `app/build/outputs/apk/`.
 
+### Release signing
+
+The release keystore is never committed. Provide it through the environment when assembling a release:
+
+```bash
+export KEYSTORE_PATH=/path/outside/the/repo/release.keystore
+export KEYSTORE_PASSWORD=...
+export KEY_ALIAS=...
+export KEY_PASSWORD=...
+./gradlew assembleRelease
+```
+
+If any of those variables is missing, `assembleRelease` falls back to an unsigned/minified build, and the `optimized` variant signs with the debug key. See `.gitignore` — `*.keystore`, `*.jks` and `.signing/` are ignored so key material cannot be committed again.
+
 ## Privacy
 
-Iris Gallery does not include any analytics, crash reporters, telemetry, or network-enabled libraries. The app cannot make network requests at runtime because network permissions are completely omitted from `AndroidManifest.xml`.
+1r15 Gallery does not include any analytics, crash reporters, telemetry, or network-enabled libraries. The app cannot make network requests at runtime because network permissions are completely omitted from `AndroidManifest.xml`.
+
+## Relationship to upstream
+
+1r15 Gallery is a fork of [Iris Gallery](https://github.com/MohamadOday/iris-gallery) by Mohamad Oday, used and modified under the Apache License 2.0. The application ID, branding, on-device storage paths, and backup formats were renamed for this fork, so it installs alongside the original app and does not read the original app's backups.
+
+Screenshots are not bundled with this fork. For a visual preview of the shared UI, see the [upstream README](https://github.com/MohamadOday/iris-gallery#readme).
 
 ## License
 
@@ -135,3 +117,5 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ```
+
+Modifications for this fork are likewise released under the Apache License 2.0. See [NOTICE](NOTICE) for attribution details.

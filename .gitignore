@@ -10,11 +10,12 @@ app/build/
 .kotlin/
 .navigation/
 
-# Local configuration & keys
+# Local configuration & signing material (never commit these)
 local.properties
 .signing/
 *.jks
 *.keystore
+*.p12
 
 # Log files
 *.log
@@ -32,7 +33,7 @@ local.properties
 *.apk
 *.ap_
 *.dex
-iris_widget_*.png
+r15_widget_*.png
 
 # OS generated files
 .DS_Store
@@ -42,9 +43,3 @@ iris_widget_*.png
 .Trashes
 ehthumbs.db
 Thumbs.db
-
-# Agent & AI instructions
-AGENTS.md
-Agents.md
-agents.md
-

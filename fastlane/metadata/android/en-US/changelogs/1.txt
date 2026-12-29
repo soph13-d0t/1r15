@@ -1,4 +1,4 @@
-• Initial release of Iris Gallery (v0.1.0)
+• Initial release of 1r15 Gallery (v0.1.0)
 • 100% offline, privacy-first gallery with zero network permissions
 • Material You 3 dynamic color theming
 • High-resolution photo viewer & built-in editor
