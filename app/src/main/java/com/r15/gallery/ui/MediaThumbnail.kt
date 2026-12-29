@@ -20,12 +20,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.BrokenImage
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -249,6 +251,12 @@ object ThumbnailCache {
         hdrCache.evictAll()
         depthCache.evictAll()
     }
+
+    // Bumped when media is reloaded, so thumbnails that failed earlier get retried
+    // instead of staying blank for the lifetime of the composition.
+    private var generationState by mutableIntStateOf(0)
+    val generation: Int get() = generationState
+    fun bumpGeneration() { generationState++ }
 
     private val hdrCache = LruCache<Long, Boolean>(20_000)
 
@@ -617,14 +625,18 @@ fun MediaThumbnail(
     val cachedDepth = remember(image.id) { ThumbnailCache.isDepth(image.id) ?: false }
     var isDepth by remember(image.id) { mutableStateOf(cachedDepth) }
 
+    var failed by remember(cacheKey, image.sizeBytes, image.dateModified) { mutableStateOf(false) }
+
     if (!hasExactBitmap) {
-        LaunchedEffect(cacheKey, image.uri, image.sizeBytes, image.dateModified) {
+        LaunchedEffect(cacheKey, image.uri, image.sizeBytes, image.dateModified, ThumbnailCache.generation) {
+            failed = false
             val decodeDispatcher = if (image.isVideo) VideoThumbnailDispatcher else ThumbnailDecodeDispatcher
             val loaded = withContext(decodeDispatcher) { loadThumbnail(context, image, targetSizePx) }
             if (loaded != null) {
                 bitmap = loaded
                 hasExactBitmap = true
             } else {
+                failed = true
                 val isFreshItem = System.currentTimeMillis() - maxOf(image.dateModified, image.dateAdded) < 60_000L
                 val isGhost = if (isFreshItem) {
                     false
@@ -714,6 +726,16 @@ fun MediaThumbnail(
                 contentDescription = image.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
+            )
+        }
+        if (imageBitmap == null && failed) {
+            // A failed decode used to leave an empty tile, which reads as a black
+            // photo. Say "unavailable" instead.
+            Icon(
+                Icons.Outlined.BrokenImage,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.align(Alignment.Center).size(28.dp),
             )
         }
         if (shouldAnimateGif) {
