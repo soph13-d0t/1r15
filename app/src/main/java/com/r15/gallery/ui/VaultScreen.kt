@@ -260,12 +260,12 @@ internal fun VaultContent(
             Tab(
                 selected = vaultTab == 0,
                 onClick = { onVaultTabChange(0) },
-                text = { Text(stringResource(R.string.vault_tab_albums) + " (${vaultAlbums.size})") }
+                text = { Text(stringResource(R.string.vault_tab_albums)) }
             )
             Tab(
                 selected = vaultTab == 1,
                 onClick = { onVaultTabChange(1) },
-                text = { Text(stringResource(R.string.vault_tab_all_photos) + " (${lockedMedia.size})") }
+                text = { Text(stringResource(R.string.vault_tab_all_photos)) }
             )
         }
 
@@ -319,7 +319,7 @@ internal fun VaultContent(
                                     )
                                     val sizeLabel = formatAlbumSizeBytes(album.images.sumOf { it.sizeBytes })
                                     Text(
-                                        "${stringResource(R.string.album_items_count, album.images.size)} · $sizeLabel",
+                                        sizeLabel,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -367,15 +367,6 @@ internal fun VaultContent(
                                             album.name,
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    if (settings.showAlbumCount) {
-                                        Text(
-                                            stringResource(R.string.album_items_count, album.images.size),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
