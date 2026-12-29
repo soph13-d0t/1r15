@@ -226,6 +226,12 @@ class MediaRepository(private val context: Context) {
         paths.forEach { recentMovedOrDeletedPaths.remove(it) }
     }
 
+    fun clearTombstonesUnder(root: String) {
+        if (root.isBlank()) return
+        val prefix = root.trimEnd('/') + "/"
+        recentMovedOrDeletedPaths.keys.removeIf { it.startsWith(prefix) }
+    }
+
     fun clearVerifiedPathsCache() {
         verifiedPathsCache.clear()
     }

@@ -1,6 +1,7 @@
 package com.r15.gallery.ui
 
 import android.app.Application
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.r15.gallery.data.MediaImage
@@ -28,6 +29,10 @@ import com.r15.gallery.data.ExifEditRequest
 import com.r15.gallery.data.AlbumRepository
 import com.r15.gallery.data.AlbumAction
 import com.r15.gallery.data.AlbumOperationResult
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Handler
@@ -511,6 +516,7 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private var contentObserver: ContentObserver? = null
+    private var volumeReceiver: BroadcastReceiver? = null
     private var liveReloadJob: Job? = null
     private var retryPendingJob: Job? = null
     @Volatile
@@ -610,6 +616,41 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
             }
             contentObserver = observer
         }
+        registerVolumeReceiver()
+    }
+
+    private fun registerVolumeReceiver() {
+        if (volumeReceiver != null) return
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_MEDIA_MOUNTED)
+            addAction(Intent.ACTION_MEDIA_UNMOUNTED)
+            addAction(Intent.ACTION_MEDIA_EJECT)
+            addAction(Intent.ACTION_MEDIA_REMOVED)
+            addAction(Intent.ACTION_MEDIA_BAD_REMOVAL)
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                when (intent?.action) {
+                    Intent.ACTION_MEDIA_MOUNTED -> {
+                        // Tombstones written while the card was away would keep its
+                        // media hidden for the rest of their 24h TTL.
+                        intent.data?.path?.let { repository.clearTombstonesUnder(it) }
+                        ThumbnailCache.bumpGeneration()
+                        checkForChanges()
+                    }
+                    Intent.ACTION_MEDIA_UNMOUNTED,
+                    Intent.ACTION_MEDIA_EJECT,
+                    Intent.ACTION_MEDIA_REMOVED,
+                    Intent.ACTION_MEDIA_BAD_REMOVAL -> ThumbnailCache.bumpGeneration()
+                }
+            }
+        }
+        val registered = runCatching {
+            ContextCompat.registerReceiver(
+                getApplication(), receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        }.isSuccess
+        if (registered) volumeReceiver = receiver
     }
 
     override fun onCleared() {
@@ -620,6 +661,10 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
             }
         }
         contentObserver = null
+        volumeReceiver?.let {
+            runCatching { getApplication<Application>().unregisterReceiver(it) }
+        }
+        volumeReceiver = null
     }
 
     fun renameMedia(item: MediaImage, newName: String, onResult: (MediaImage?) -> Unit = {}) {
