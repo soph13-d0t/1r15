@@ -1,0 +1,16 @@
+1r15 Gallery
+============
+
+This product is a modified fork of Iris Gallery.
+
+  Iris Gallery
+  Copyright 2026 Mohamad Oday
+  https://github.com/MohamadOday/iris-gallery
+  Licensed under the Apache License, Version 2.0
+
+Modifications in this fork: application ID and package renamed to com.r15.gallery,
+product branding renamed to 1r15 Gallery, on-device storage paths, preferences file
+names, widget resources, and backup format identifiers renamed accordingly.
+
+This fork is distributed under the Apache License, Version 2.0. The full license text
+is in the LICENSE file.
