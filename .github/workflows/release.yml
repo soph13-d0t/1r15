@@ -1,0 +1,167 @@
+name: Build and Release APK
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Grant Execute Permission to Gradlew
+        run: chmod +x gradlew
+
+      - name: Drop the Termux AAPT2 override if it was committed
+        run: |
+          if [ -f gradle.properties ]; then
+            sed -i '/android.aapt2FromMavenOverride/d' gradle.properties
+          fi
+
+      - name: Guard the fork identity
+        run: |
+          if grep -rn --exclude-dir=build --exclude-dir=.git 'com\.iris\.gallery' app/; then
+            echo "::error::Upstream application id found. This fork must ship com.r15.gallery only."
+            exit 1
+          fi
+
+      - name: Read the version from the build file
+        run: |
+          VERSION_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts || echo "0.0.0")
+          VERSION_CODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts || echo "0")
+          echo "APP_VERSION=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "APP_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+
+      - name: Check the tag matches versionName
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF#refs/tags/}"
+          tag="${tag#v}"
+          if [ "$tag" != "$APP_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF does not match versionName $APP_VERSION in app/build.gradle.kts."
+            exit 1
+          fi
+
+      - name: Build Release APK
+        run: ./gradlew assembleRelease
+
+      - name: Sign Release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          EXPECTED_CERT_SHA256: ${{ vars.SIGNING_CERT_SHA256 }}
+          GITHUB_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f /tmp/release.jks' EXIT
+          mkdir -p build-artifacts
+
+          RAW_APK=$(find app/build/outputs/apk/release -name '*.apk' -print -quit)
+          if [ -z "$RAW_APK" ]; then
+            echo "::error::Gradle did not produce a release APK."
+            exit 1
+          fi
+
+          IS_TAG_BUILD=false
+          case "$GITHUB_REF" in refs/tags/*) IS_TAG_BUILD=true ;; esac
+
+          if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
+            SIGNED_APK="build-artifacts/1r15-Gallery-v${APP_VERSION}.apk"
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > /tmp/release.jks
+            BUILD_TOOLS=$(printf '%s\n' "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+            "$BUILD_TOOLS/apksigner" sign \
+              --ks /tmp/release.jks \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KEYSTORE_PASSWORD \
+              --key-pass env:KEY_PASSWORD \
+              --out "$SIGNED_APK" \
+              "$RAW_APK"
+
+            VERIFY_OUTPUT=$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$SIGNED_APK")
+            echo "$VERIFY_OUTPUT"
+
+            CERT_SHA256=$(echo "$VERIFY_OUTPUT" \
+              | awk -F': ' '/certificate SHA-256 digest:/ {print $NF; exit}' \
+              | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]' \
+              | sed 's/../&:/g; s/:$//')
+            if [ -z "$CERT_SHA256" ]; then
+              echo "::error::Failed to read the signing certificate digest from apksigner."
+              exit 1
+            fi
+
+            if [ -n "${EXPECTED_CERT_SHA256:-}" ]; then
+              if [ "$CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+                echo "::error::Signed with $CERT_SHA256 but the repository variable SIGNING_CERT_SHA256 pins $EXPECTED_CERT_SHA256."
+                exit 1
+              fi
+            elif [ "$IS_TAG_BUILD" = true ]; then
+              echo "::warning::SIGNING_CERT_SHA256 is not set, so the signing key is not pinned. Set the repository variable to $CERT_SHA256."
+            fi
+
+            APK_SHA256=$(sha256sum "$SIGNED_APK" | awk '{print $1}')
+            {
+              echo "CERT_SHA256=$CERT_SHA256"
+              echo "APK_SHA256=$APK_SHA256"
+            } >> "$GITHUB_ENV"
+          elif [ "$IS_TAG_BUILD" = true ]; then
+            echo "::error::Tag builds need KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD. Refusing to publish an unsigned APK."
+            exit 1
+          else
+            echo "::notice::No signing secrets on this build; uploading an unsigned CI artifact."
+            cp "$RAW_APK" "build-artifacts/1r15-Gallery-v${APP_VERSION}-unsigned.apk"
+          fi
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 1r15-Gallery-v${{ env.APP_VERSION }}-CI
+          path: build-artifacts/*.apk
+          retention-days: 14
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: build-artifacts/*.apk
+          name: 1r15 Gallery v${{ env.APP_VERSION }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body: |
+            ### Verification
+
+            **Signing certificate SHA-256 (AppVerifier format):**
+            ```
+            com.r15.gallery
+            ${{ env.CERT_SHA256 }}
+            ```
+
+            **APK SHA-256:** `${{ env.APK_SHA256 }}`
+            **versionCode:** `${{ env.APP_VERSION_CODE }}`
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

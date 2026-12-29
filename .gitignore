@@ -43,3 +43,6 @@ r15_widget_*.png
 .Trashes
 ehthumbs.db
 Thumbs.db
+
+# CI build output
+build-artifacts/

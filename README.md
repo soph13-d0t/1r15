@@ -90,6 +90,28 @@ export KEY_PASSWORD=...
 
 If any of those variables is missing, `assembleRelease` falls back to an unsigned/minified build, and the `optimized` variant signs with the debug key. See `.gitignore` — `*.keystore`, `*.jks` and `.signing/` are ignored so key material cannot be committed again.
 
+### Continuous integration
+
+`.github/workflows/release.yml` runs on every push to `main`, every pull request, and every `v*` tag:
+
+- Builds `./gradlew assembleRelease` (R8 + resource shrinking) and uploads the APK as a workflow artifact.
+- Fails when `com.iris.gallery` appears anywhere under `app/`, so upstream identifiers cannot slip into the fork.
+- On tag builds, fails unless the tag matches `versionName` in `app/build.gradle.kts`, signs the APK with the keystore from the repository secrets, and publishes a GitHub release listing the signing certificate fingerprint and the APK SHA-256.
+- Pull requests and `main` pushes never publish anything: without the secrets they only upload an unsigned artifact.
+
+Required repository secrets:
+
+| Secret | Value |
+|---|---|
+| `KEYSTORE_BASE64` | `base64 -w0 release.keystore` |
+| `KEYSTORE_PASSWORD` | keystore password |
+| `KEY_ALIAS` | key alias |
+| `KEY_PASSWORD` | key password |
+
+The optional repository variable `SIGNING_CERT_SHA256` pins the signing key. When it is set, a tag build fails if the APK ends up signed by a different certificate; set it to the fingerprint the first release prints, in AppVerifier format.
+
+Forks of public repositories start with Actions disabled. Enable it once under the Actions tab, then push a tag such as `v0.0.3` to publish a release.
+
 ## Privacy
 
 1r15 Gallery does not include any analytics, crash reporters, telemetry, or network-enabled libraries. The app cannot make network requests at runtime because network permissions are completely omitted from `AndroidManifest.xml`.
