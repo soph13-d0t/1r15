@@ -530,6 +530,7 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
     private val pendingRetryAttempts = LinkedHashMap<Uri, Int>()
 
     fun registerObserver() {
+        registerVolumeReceiver()
         if (contentObserver != null) return
         runCatching {
             fun handleObservedUris(uris: Collection<Uri>) {
@@ -616,7 +617,6 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
             }
             contentObserver = observer
         }
-        registerVolumeReceiver()
     }
 
     private fun registerVolumeReceiver() {
