@@ -11,8 +11,8 @@ android {
         applicationId = "com.r15.gallery"
         minSdk = 26
         targetSdk = 35
-        versionCode = 26
-        versionName = "0.0.2"
+        versionCode = 27
+        versionName = "0.0.3"
     }
 
     buildFeatures {
@@ -20,9 +20,9 @@ android {
         buildConfig = true
     }
 
-    // Release signing is supplied through the environment so no key material lives
-    // in the repo: KEYSTORE_PATH, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
-    // CI hands the same values to apksigner, so local and CI builds share one identity.
+    // Release signing comes from the environment so no key material lives in the
+    // repo: KEYSTORE_PATH, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
+    // CI hands apksigner the same values, so local and CI builds share one identity.
     val releaseKeystorePath = System.getenv("KEYSTORE_PATH")
     val releaseKeystorePassword = System.getenv("KEYSTORE_PASSWORD")
     val releaseKeyAlias = System.getenv("KEY_ALIAS")

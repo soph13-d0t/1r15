@@ -1,0 +1,4 @@
+• Rebased on upstream Iris Gallery v0.10.0: folder filter with an include-only whitelist, customizable viewer bottom bar, album sort directions, multi-select properties, editing inside the locked folder, "Show file names", fast scrollbar, and silent delete once Media Management is granted
+• SD cards and USB drives: media on an ejected or unmounted volume stays visible instead of being hidden as deleted, and the gallery refreshes when the volume comes back
+• Thumbnails that fail to decode are retried after a rescan and now show a broken-image placeholder instead of an empty black tile
+• The locked folder no longer shows item counts in its tabs or album rows

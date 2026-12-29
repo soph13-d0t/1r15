@@ -234,6 +234,21 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
         refresh()
     }
 
+    /**
+     * Attempts silent deletion of external MediaStore items (when MANAGE_MEDIA or All Files Access
+     * is granted) and returns any items that could not be deleted so the caller can fall back to
+     * Android's system delete prompt.
+     */
+    suspend fun deleteExternalItemsSilently(mediaList: List<MediaImage>): List<MediaImage> = withContext(Dispatchers.IO) {
+        val failed = mutableListOf<MediaImage>()
+        for (item in mediaList) {
+            if (!trashRepository.deleteFromStorage(item)) {
+                failed.add(item)
+            }
+        }
+        failed
+    }
+
     suspend fun emptyTrash() {
         trashRepository.emptyTrash()
         refresh()
@@ -304,6 +319,35 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
     fun addExcludedFolder(path: String) = libraryPreferences.addExcludedFolder(path)
     fun removeExcludedFolder(path: String) = libraryPreferences.removeExcludedFolder(path)
     fun setExcludedFolders(folders: Set<String>) = libraryPreferences.setExcludedFolders(folders)
+    fun setFolderFilterMode(mode: com.r15.gallery.data.FolderFilterMode) = libraryPreferences.setFolderFilterMode(mode)
+    fun addIncludedFolder(path: String) = libraryPreferences.addIncludedFolder(path)
+    fun removeIncludedFolder(path: String) = libraryPreferences.removeIncludedFolder(path)
+    fun setIncludedFolders(folders: Set<String>) = libraryPreferences.setIncludedFolders(folders)
+
+    suspend fun saveEditedVaultMedia(
+        source: MediaImage,
+        bytes: ByteArray,
+        extension: String,
+        mimeType: String,
+        exifTags: Map<String, String>,
+        overwrite: Boolean,
+    ): MediaImage? {
+        val saved = if (overwrite) {
+            vaultRepository.overwriteVaultItem(source, bytes, mimeType, exifTags)
+        } else {
+            vaultRepository.saveEditedCopyInVault(source, bytes, extension, mimeType, exifTags)
+        }
+        if (saved != null) {
+            ThumbnailCache.remove(source.id)
+            ThumbnailCache.remove(saved.id)
+            runCatching {
+                val app = getApplication<Application>()
+                coil3.SingletonImageLoader.get(app).memoryCache?.clear()
+                coil3.SingletonImageLoader.get(app).diskCache?.clear()
+            }
+        }
+        return saved
+    }
 
     fun refreshHiddenMedia() {
         viewModelScope.launch {
@@ -486,6 +530,7 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
     private val pendingRetryAttempts = LinkedHashMap<Uri, Int>()
 
     fun registerObserver() {
+        registerVolumeReceiver()
         if (contentObserver != null) return
         runCatching {
             fun handleObservedUris(uris: Collection<Uri>) {
@@ -572,7 +617,6 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
             }
             contentObserver = observer
         }
-        registerVolumeReceiver()
     }
 
     private fun registerVolumeReceiver() {
@@ -625,6 +669,15 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
 
     fun renameMedia(item: MediaImage, newName: String, onResult: (MediaImage?) -> Unit = {}) {
         viewModelScope.launch {
+            val vaultDirPrefix = File(getApplication<Application>().filesDir, "vault").absolutePath
+            if (item.path.startsWith(vaultDirPrefix)) {
+                val updated = vaultRepository.renameVaultItem(item.id, newName)
+                if (updated != null) {
+                    ThumbnailCache.remove(item.id)
+                }
+                onResult(updated)
+                return@launch
+            }
             val updated = repository.renameMedia(item, newName)
             if (updated != null) {
                 _uiState.update { state ->
@@ -770,6 +823,29 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
         com.r15.gallery.ui.ThumbnailCache.remove(image.id)
     }
 
+    fun ingestExternalUri(uri: Uri) {
+        viewModelScope.launch {
+            if (uri.authority == MediaStore.AUTHORITY) {
+                runCatching { applyIncrementalMediaChanges(listOf(uri)) }
+            }
+            checkForChanges()
+        }
+    }
+
+    suspend fun ingestAndLoadMediaByUri(uri: Uri): MediaImage? {
+        if (uri.authority == MediaStore.AUTHORITY) {
+            runCatching { applyIncrementalMediaChanges(listOf(uri)) }
+            val loaded = runCatching { repository.loadImageByUri(uri) }.getOrNull()
+            if (loaded != null) {
+                ThumbnailCache.remove(loaded.id)
+                mergeChangedMedia(setOf(loaded.id), listOf(loaded))
+                return loaded
+            }
+        }
+        checkForChanges()
+        return null
+    }
+
     private fun mergeChangedMedia(idSet: Set<Long>, changed: List<MediaImage>) {
         if (idSet.isEmpty() && changed.isEmpty()) return
         if (refreshJob?.isActive == true) {
@@ -777,7 +853,28 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
         }
         val changedPaths = changed.mapNotNullTo(HashSet(changed.size)) { it.path.takeIf(String::isNotBlank) }
         var merged: List<MediaImage> = emptyList()
+        val staleThumbIds = HashSet<Long>()
         _uiState.update { state ->
+            val existingById = state.images.associateBy { it.id }
+            for (item in changed) {
+                val prev = existingById[item.id]
+                if (prev != null && (
+                        prev.dateModified != item.dateModified ||
+                        prev.sizeBytes != item.sizeBytes ||
+                        prev.width != item.width ||
+                        prev.height != item.height ||
+                        prev.orientation != item.orientation ||
+                        prev.path != item.path
+                    )
+                ) {
+                    staleThumbIds.add(item.id)
+                }
+            }
+            for (removedId in idSet) {
+                if (changed.none { it.id == removedId }) {
+                    staleThumbIds.add(removedId)
+                }
+            }
             merged = (state.images.filterNot { it.id in idSet || (it.path.isNotBlank() && it.path in changedPaths) } + changed)
                 .distinctBy { it.id }
                 .distinctBy { it.path.ifBlank { it.id.toString() } }
@@ -789,6 +886,7 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
                 )
             state.copy(images = merged)
         }
+        staleThumbIds.forEach { ThumbnailCache.remove(it) }
         if (merged.isNotEmpty()) {
             viewModelScope.launch(Dispatchers.IO) { repository.persistSnapshot(merged) }
         }
@@ -1052,6 +1150,31 @@ class GalleryViewModel(application: Application) : AndroidViewModel(application)
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 android.util.Log.w("GalleryViewModel", "background EXIF enrichment failed", e)
+            }
+        }
+    }
+
+    private var lastResumeRescanMs: Long = 0L
+
+    fun rescanRecentFilesOnResume() {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastResumeRescanMs < 3_500L) return
+        if (backgroundRescanJob?.isActive == true || refreshJob?.isActive == true) return
+        lastResumeRescanMs = now
+        backgroundRescanJob = viewModelScope.launch {
+            runCatching {
+                repository.rescanStoragePrioritized(
+                    recentOnly = true,
+                    skipRecentPhase = false,
+                    forceReverifyExif = false,
+                    onBatchScanned = { uris -> applyIncrementalMediaChanges(uris) },
+                    onGhostsFound = { ghosts -> removeGhostPathsFromState(ghosts) },
+                )
+                val latestGen = withContext(Dispatchers.IO) { repository.getGenerationByVolume() }
+                if (latestGen != null) {
+                    lastGenerationByVolume = latestGen
+                    repository.saveGenerationByVolume(latestGen)
+                }
             }
         }
     }
